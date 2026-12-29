@@ -1,0 +1,63 @@
+# Copy to fides.yaml and edit. The relay and console settings shown
+# are the defaults.
+
+# Set FIDES_DATABASE_URL instead to keep the password out of this file.
+database_url: postgres://fides:fides@localhost:5433/fides
+
+# The outbox table. The console logs retries and skips in a second table with
+# "_actions" added to this name.
+outbox:
+  schema: outbox
+  table: messages
+
+kafka:
+  brokers:
+    - localhost:9092
+
+relay:
+  # How long to wait before looking again when nothing is due.
+  poll_interval: 1s
+  batch_size: 100
+  # How long to wait for Kafka to accept a batch.
+  publish_timeout: 10s
+
+  # When a message has failed, later messages for the same topic and aggregate:
+  #   block     wait until it is retried or skipped (keeps events in order)
+  #   continue  are published anyway
+  on_failure: block
+
+  # The wait doubles after each attempt, up to max_backoff.
+  # A Kafka outage does not use up attempts.
+  retry:
+    max_attempts: 5
+    initial_backoff: 1s
+    max_backoff: 1m
+
+  # Once Kafka has accepted a message:
+  #   keep          leave it in the table forever
+  #   delete        remove it straight away
+  #   delete_after  remove it after the retention time
+  # Failed and skipped messages are never deleted.
+  after_publish: delete_after
+  retention: 168h # 7 days
+
+console:
+  # The console has no login yet: anyone who can open it can retry and skip
+  # messages. Keep it on this machine or a private network.
+  listen_addr: 127.0.0.1:8090
+  # Host names people may use to open it. Add yours if you don't use localhost.
+  allowed_hosts:
+    - localhost
+    - 127.0.0.1
+    - "::1"
+  # How long a message may wait before the console reports a delay.
+  unhealthy_after: 5m
+  # Lets the setup page create the outbox table. Only use this in development.
+  allow_create_table: false
+
+# Lets the console show Protobuf payloads. Make a file with:
+#   protoc --include_imports --descriptor_set_out=events.binpb events.proto
+# Paths are relative to this file.
+# protobuf:
+#   descriptor_files:
+#     - events.binpb

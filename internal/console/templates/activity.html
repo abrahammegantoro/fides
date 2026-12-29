@@ -1,0 +1,14 @@
+{{define "content"}}
+<h1>Activity</h1>
+<p class="note">Every retry and skip made in the console. It doesn't record who, because there is no login yet.</p>
+{{if .Actions}}
+<div class="scroll"><table>
+<thead><tr><th>When</th><th>Action</th><th>Event</th><th>Aggregate</th><th>Error at the time</th></tr></thead>
+<tbody>{{range .Actions}}<tr>
+  <td>{{template "time" .At}}</td>
+  <td>{{if eq .Action "retry"}}Retried{{else}}Skipped<small>{{.Reason}}</small>{{end}}</td>
+  <td><a href="/messages/{{.MessageID}}">{{.EventType}}</a></td><td class="id">{{.AggregateID}}</td><td class="error">{{.LastError}}</td>
+</tr>{{end}}</tbody></table></div>
+{{if ge (len .Actions) .Limit}}<p class="note">Showing the latest {{.Limit}}. Older ones are in {{.Table}}.</p>{{end}}
+{{else}}<p class="empty">Nobody has retried or skipped a message yet.</p>{{end}}
+{{end}}

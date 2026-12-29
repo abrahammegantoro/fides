@@ -1,0 +1,31 @@
+{{define "content"}}
+<h1>Health</h1>
+{{range .Problems}}
+<div class="banner {{.Level}}"><i aria-hidden="true">!</i><div><strong>{{.Title}}</strong><p>{{.Text}}</p></div></div>
+{{else}}
+<div class="banner good"><i aria-hidden="true">✓</i><div><strong>Everything is getting through</strong>
+<p>{{if .Health.Pending}}{{plural .Health.Pending "message is" "messages are"}} on the way to Kafka.{{else}}No messages are waiting.{{end}}</p></div></div>
+{{end}}
+
+<dl class="tiles">
+  <div><dt>Longest wait</dt><dd>{{if .Health.Pending}}{{duration .Health.OldestPending}}{{else}}None{{end}}</dd></div>
+  <div><dt>Pending</dt><dd><a href="/messages?status=pending">{{number .Health.Pending}}</a></dd>
+    {{if .Health.Blocked}}<p>{{number .Health.Blocked}} behind a failed message</p>{{end}}</div>
+  <div><dt>Failed</dt><dd><a href="/messages?status=failed">{{number .Health.Failed}}</a></dd></div>
+  {{if .CountsPublished}}<div><dt>Published in the last hour</dt><dd>{{number .Health.PublishedLastHour}}</dd></div>{{end}}
+</dl>
+
+{{if .Groups}}
+<h2>Failures by cause</h2>
+<div class="scroll"><table>
+<thead><tr><th>Error</th><th>Event</th><th>Topic</th><th class="num">Messages</th><th>First failed</th><th>Last failed</th></tr></thead>
+<tbody>
+{{range .Groups}}<tr>
+  <td class="error"><a href="/messages?status=failed&amp;topic={{.Topic}}&amp;event_type={{.EventType}}&amp;error={{.ErrorKey}}">{{if .Example}}{{.Example}}{{else}}No error was recorded{{end}}</a></td>
+  <td>{{.EventType}}</td><td>{{.Topic}}</td><td class="num">{{number .Count}}</td>
+  <td>{{template "time" .First}}</td><td>{{template "time" .Last}}</td>
+</tr>{{end}}
+</tbody></table></div>
+{{if ge (len .Groups) .GroupLimit}}<p class="note">Showing the {{.GroupLimit}} largest groups.</p>{{end}}
+{{end}}
+{{end}}

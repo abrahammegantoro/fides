@@ -1,0 +1,31 @@
+{{define "content"}}
+<h1>Messages</h1>
+{{range .Problems}}<div class="banner critical" role="alert"><i aria-hidden="true">!</i><div><strong>{{.}}</strong></div></div>{{end}}
+<form class="filters" method="get" action="/messages">
+  <label class="wide">Message or aggregate ID<input name="q" value="{{.Filter.Search}}" autocomplete="off" spellcheck="false"></label>
+  <label>Status<select name="status"><option value="">Any</option>
+    {{$status := .Filter.Status}}{{range .Statuses}}<option value="{{.}}"{{if eq . $status}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+  <label>Event type<input name="event_type" value="{{.Filter.EventType}}" autocomplete="off" spellcheck="false"></label>
+  <label>Topic<input name="topic" value="{{.Filter.Topic}}" autocomplete="off" spellcheck="false"></label>
+  <label>Created from (UTC)<input type="datetime-local" name="from" value="{{.From}}"></label>
+  <label>Created before (UTC)<input type="datetime-local" name="to" value="{{.To}}"></label>
+  {{if .Filter.ErrorKey}}<input type="hidden" name="error" value="{{.Filter.ErrorKey}}">{{end}}
+  <div class="buttons"><button class="primary">Search</button>{{if .Filtered}}<a class="button" href="/messages">Clear</a>{{end}}</div>
+</form>
+{{if .Filter.ErrorKey}}<p class="note">Showing messages with one cause of failure. Clear the search to see the rest.</p>{{end}}
+
+{{if .Messages}}
+<div class="scroll"><table>
+<thead><tr><th>Event</th><th>Status</th><th>Aggregate</th><th>Topic</th><th class="num">Attempts</th><th>Created</th></tr></thead>
+<tbody>
+{{range .Messages}}<tr>
+  <td><a href="/messages/{{.ID}}">{{.EventType}}</a>{{if and .LastError (ne .Status "published")}}<small class="clip">{{.LastError}}</small>{{end}}</td>
+  <td>{{template "status" .Status}}</td><td class="id">{{.AggregateID}}</td><td>{{.Topic}}</td>
+  <td class="num">{{.Attempts}}</td><td>{{template "time" .CreatedAt}}</td>
+</tr>{{end}}
+</tbody></table></div>
+{{else if not .Problems}}
+<p class="empty">{{if .Filter.Before}}There are no older messages.{{else if .Filtered}}No messages match. Published messages may already have been deleted.{{else}}The outbox is empty. Messages appear here when your application adds them.{{end}}</p>
+{{end}}
+{{if or .Older .Newest}}<p class="pages">{{if .Newest}}<a class="button" href="{{.Newest}}">Newest</a>{{end}}{{if .Older}}<a class="button" href="{{.Older}}">Older</a>{{end}}</p>{{end}}
+{{end}}

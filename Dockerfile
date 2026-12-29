@@ -1,0 +1,13 @@
+FROM golang:1.27-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -o /out/fides ./cmd/fides
+
+FROM alpine:3.22
+COPY --from=build /out/fides /usr/local/bin/fides
+WORKDIR /etc/fides
+USER nobody
+ENTRYPOINT ["fides"]
+CMD ["relay"]

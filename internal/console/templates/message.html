@@ -1,0 +1,73 @@
+{{define "content"}}
+{{$m := .Message}}
+<p class="crumb"><a href="/messages">Messages</a></p>
+<h1>{{$m.EventType}} {{template "status" $m.Status}}</h1>
+
+{{if .Problem}}<div class="banner critical" role="alert"><i aria-hidden="true">!</i><div><strong>{{.Problem}}</strong></div></div>
+{{else if eq .Done "retried"}}<div class="banner good" role="status"><i aria-hidden="true">✓</i><div><strong>Retry requested</strong><p>{{if eq $m.Status "published"}}The relay has published it.{{else if eq $m.Status "failed"}}It failed again. The error is below.{{else}}The relay will publish it shortly.{{end}}</p></div></div>
+{{else if eq .Done "skipped"}}<div class="banner good" role="status"><i aria-hidden="true">✓</i><div><strong>Message skipped</strong><p>It won't be published. Later messages for this aggregate can go through.</p></div></div>
+{{end}}
+
+{{if eq $m.Status "pending"}}<p class="lead">
+{{if $m.BlockedBy}}Waiting because <a href="/messages/{{$m.BlockedBy}}">an earlier message</a> for this aggregate has failed.
+{{else if $m.NextAttemptAt.After .Now}}Next attempt in {{duration (in $m.NextAttemptAt .Now)}}.
+{{else}}Waiting for the relay.{{end}}</p>{{end}}
+
+{{if and $m.LastError (ne $m.Status "published")}}<h2>Last error</h2><pre class="error">{{$m.LastError}}</pre>{{end}}
+
+{{if eq $m.Status "failed"}}
+<section class="actions" aria-label="Deal with this message">
+  <form method="post" action="/messages/{{$m.ID}}/retry">
+    <h2>Retry</h2>
+    <p>Sends it again with a fresh set of attempts. Fix the cause first, or it will fail again.</p>
+    {{if $m.LaterPublished}}<label class="check"><input type="checkbox" name="confirm" value="yes" required>
+      <span>Send it out of order. {{plural $m.LaterPublished "later message" "later messages"}} for this aggregate {{if eq $m.LaterPublished 1}}is{{else}}are{{end}} already published.</span></label>{{end}}
+    <button class="primary">Retry message</button>
+  </form>
+  <form method="post" action="/messages/{{$m.ID}}/skip">
+    <h2>Skip</h2>
+    <p>Consumers will never get this event.{{if $m.Waiting}} {{plural $m.Waiting "later message" "later messages"}} for this aggregate can then go through.{{end}} This can't be undone here.</p>
+    <label>Reason<input name="reason" value="{{.Reason}}" maxlength="{{.MaxReason}}" required autocomplete="off"></label>
+    <button>Skip message</button>
+  </form>
+</section>
+{{end}}
+
+<h2>Payload</h2>
+{{with .Payload}}
+{{if .Protobuf}}<p class="note">Protobuf message <code>{{$m.MessageType}}</code>, {{plural $m.PayloadSize "byte" "bytes"}}.{{if .Problem}} {{.Problem}}{{end}}{{if .Unknown}} It has fields that the loaded definition doesn't, so the definition may be out of date.{{end}}</p>
+{{else if .Truncated}}<p class="note">{{plural $m.PayloadSize "byte" "bytes"}}.</p>{{end}}
+{{if .Truncated}}<p class="note">Showing the first 64 KB.</p>{{end}}
+{{if .Text}}<pre tabindex="0">{{.Text}}</pre>{{else if not $m.PayloadSize}}<p class="empty">The payload is empty.</p>{{end}}
+{{if .Hex}}<details class="raw"{{if .Problem}} open{{end}}><summary>Raw bytes{{if gt $m.PayloadSize 256}} (first 256){{end}}</summary><pre tabindex="0">{{.Hex}}</pre></details>{{end}}
+{{end}}
+
+<h2>Details</h2>
+<dl class="facts">
+  <dt>Message ID</dt><dd class="id">{{$m.ID}}</dd>
+  <dt>Aggregate ID</dt><dd class="id"><a href="/messages?q={{$m.AggregateID}}">{{$m.AggregateID}}</a></dd>
+  <dt>Topic</dt><dd>{{$m.Topic}}</dd>
+  <dt>Content type</dt><dd>{{$m.ContentType}}</dd>
+  <dt>Attempts</dt><dd>{{$m.Attempts}}</dd>
+  <dt>Created</dt><dd>{{stamp $m.CreatedAt}}</dd>
+  {{if $m.PublishedAt}}<dt>Published</dt><dd>{{stamp $m.PublishedAt}}</dd>{{end}}
+  {{if eq $m.Status "failed"}}<dt>Failed</dt><dd>{{stamp $m.NextAttemptAt}}</dd>{{end}}
+  {{range $key, $value := $m.Headers}}<dt>Header: {{$key}}</dt><dd class="id">{{header $value}}</dd>{{end}}
+</dl>
+
+{{if gt (len $m.Related) 1}}
+<h2>Messages for this aggregate</h2>
+<p class="note">In order, oldest first, for this topic only.</p>
+<div class="scroll"><table>
+<thead><tr><th>Event</th><th>Status</th><th class="num">Attempts</th><th>Created</th></tr></thead>
+<tbody>{{range $m.Related}}<tr{{if eq .ID $m.ID}} class="current"{{end}}>
+  <td>{{if eq .ID $m.ID}}<strong>{{.EventType}}</strong> (this message){{else}}<a href="/messages/{{.ID}}">{{.EventType}}</a>{{end}}</td>
+  <td>{{template "status" .Status}}</td><td class="num">{{.Attempts}}</td><td>{{template "time" .CreatedAt}}</td>
+</tr>{{end}}</tbody></table></div>
+{{end}}
+
+{{if $m.Actions}}
+<h2>Activity</h2>
+<ul class="log">{{range $m.Actions}}<li>{{if eq .Action "retry"}}Retried{{else}}Skipped: {{.Reason}}{{end}} <span class="note">{{template "time" .At}}</span></li>{{end}}</ul>
+{{end}}
+{{end}}

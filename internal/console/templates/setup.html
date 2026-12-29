@@ -1,0 +1,47 @@
+{{define "content"}}
+{{$t := .Table}}
+<h1>Setup</h1>
+<p class="lead">Fides needs a table in your application's PostgreSQL database.</p>
+{{if .Problem}}<div class="banner critical" role="alert"><i aria-hidden="true">!</i><div><strong>{{.Problem}}</strong></div></div>{{end}}
+
+<form class="names" method="get" action="/setup">
+  <label>Schema<input name="schema" value="{{$t.Schema}}" required autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+  <label>Table<input name="table" value="{{$t.Name}}" required autocomplete="off" spellcheck="false" autocapitalize="off"></label>
+  <button class="primary">Check table</button>
+</form>
+
+{{if .NameProblems}}
+{{range .NameProblems}}<div class="banner critical" role="alert"><i aria-hidden="true">!</i><div><strong>{{.}}</strong></div></div>{{end}}
+{{else}}
+{{if .CheckProblem}}
+<div class="banner warning"><i aria-hidden="true">!</i><div><strong>Couldn't check {{$t}}</strong><p>{{.CheckProblem}}</p></div></div>
+{{else if not .Report.Exists}}
+<div class="banner warning"><i aria-hidden="true">!</i><div><strong>{{$t}} doesn't exist yet</strong><p>Add the SQL below to your application's migrations and run them. Then check again.</p></div></div>
+{{else if .Report.Problems}}
+<div class="banner {{if .Report.Works}}warning{{else}}critical{{end}}"><i aria-hidden="true">!</i><div><strong>{{if .Report.Works}}{{$t}} works, but could be better{{else}}Fides can't use {{$t}} yet{{end}}</strong><p>{{plural (len .Report.Problems) "thing" "things"}} to fix.</p></div></div>
+{{else}}
+<div class="banner good"{{if .Created}} role="status"{{end}}><i aria-hidden="true">✓</i><div><strong>{{if .Created}}{{$t}} was created and is ready{{else}}{{$t}} is ready{{end}}</strong><p>Its columns, indexes and permissions are right.</p></div></div>
+{{end}}
+
+{{if .Report.Problems}}<ul class="problems">{{range .Report.Problems}}<li>{{.Text}}{{if .Fix}}<pre tabindex="0">{{.Fix}}</pre>{{end}}</li>{{end}}</ul>{{end}}
+
+<details class="sql"{{if not .Report.Exists}} open{{end}}><summary>SQL to create {{$t}}</summary>
+<p class="row"><button type="button" data-copy="#sql" hidden>Copy SQL</button><a class="button" href="/setup/schema.sql?schema={{$t.Schema}}&amp;table={{$t.Name}}">Download file</a></p>
+<pre id="sql" tabindex="0">{{.SQL}}</pre>
+</details>
+
+{{if and .CanCreate (not .Report.Exists) (not .CheckProblem)}}
+<h2>Create it now</h2>
+<p>For development only. This runs the SQL above on the connected database, outside your migrations.</p>
+<form method="post" action="/setup/create"><input type="hidden" name="schema" value="{{$t.Schema}}"><input type="hidden" name="table" value="{{$t.Name}}"><button>Create {{$t}}</button></form>
+{{end}}
+
+{{if ne $t .Configured}}
+<h2>Use this table</h2>
+<p>Fides is set to use {{.Configured}}. To switch, put this in the config file and restart the relay and the console.</p>
+<pre tabindex="0">outbox:
+  schema: {{$t.Schema}}
+  table: {{$t.Name}}</pre>
+{{end}}
+{{end}}
+{{end}}
