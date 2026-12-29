@@ -1,0 +1,26 @@
+{{define "content"}}{{$types := .MessageTypes}}{{with .Config}}
+<h1>Settings</h1>
+<p class="note">Read from this console's config file when it started. To change them, edit the file and restart Fides. A relay that uses a different file may have other settings.</p>
+<h2>Relay</h2>
+<dl class="facts">
+  <dt>Kafka brokers</dt><dd>{{join .Kafka.Brokers ", "}}</dd>
+  <dt>Maximum attempts</dt><dd>{{.Relay.Retry.MaxAttempts}}</dd>
+  <dt>Wait between attempts</dt><dd>{{.Relay.Retry.InitialBackoff}}, doubling up to {{.Relay.Retry.MaxBackoff}}</dd>
+  <dt>After a message fails</dt><dd>{{if eq .Relay.OnFailure "block"}}Later messages for its aggregate wait{{else}}Later messages for its aggregate continue{{end}}</dd>
+  <dt>After publishing</dt><dd>{{if eq .Relay.AfterPublish "keep"}}Keep the message{{else if eq .Relay.AfterPublish "delete"}}Delete the message straight away{{else}}Delete the message after {{duration .Relay.Retention}}{{end}}</dd>
+  <dt>Batch size</dt><dd>{{number .Relay.BatchSize}}</dd>
+  <dt>Poll interval</dt><dd>{{.Relay.PollInterval}}</dd>
+  <dt>Publish timeout</dt><dd>{{.Relay.PublishTimeout}}</dd>
+</dl>
+<h2>Outbox</h2>
+<dl class="facts">
+  <dt>Table</dt><dd>{{.Outbox}}</dd>
+  <dt>Protobuf definitions</dt><dd>{{if .Protobuf.DescriptorFiles}}{{plural $types "message type" "message types"}} from {{join .Protobuf.DescriptorFiles ", "}}{{else}}None loaded{{end}}</dd>
+</dl>
+<h2>Console</h2>
+<dl class="facts">
+  <dt>Report a delay after</dt><dd>{{duration .Console.UnhealthyAfter}}</dd>
+  <dt>Allowed host names</dt><dd>{{join .Console.AllowedHosts ", "}}</dd>
+  <dt>Create tables on the setup page</dt><dd>{{if .Console.AllowCreateTable}}Allowed{{else}}Not allowed{{end}}</dd>
+</dl>
+{{end}}{{end}}

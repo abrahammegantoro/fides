@@ -1,0 +1,33 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{{.Title}} · Fides</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><img src="/static/icon.svg" alt="" width="22" height="22">Fides</a>
+  <nav aria-label="Main">
+    <a href="/"{{if eq .Nav "health"}} aria-current="page"{{end}}>Health</a>
+    <a href="/messages"{{if eq .Nav "messages"}} aria-current="page"{{end}}>Messages</a>
+    <a href="/activity"{{if eq .Nav "activity"}} aria-current="page"{{end}}>Activity</a>
+    <a href="/settings"{{if eq .Nav "settings"}} aria-current="page"{{end}}>Settings</a>
+    <a href="/setup"{{if eq .Nav "setup"}} aria-current="page"{{end}}>Setup</a>
+  </nav>
+  <span class="stale" role="status" hidden>Not updating. Showing older data.</span>
+</header>
+<main{{if .Refresh}} data-refresh="{{.Refresh}}"{{end}}>
+{{template "content" .Data}}
+</main>
+</body>
+</html>
+{{end}}
+
+{{define "status"}}<span class="status {{.}}">{{if eq . "published"}}<i aria-hidden="true">✓</i>Published{{else if eq . "failed"}}<i aria-hidden="true">!</i>Failed{{else if eq . "skipped"}}<i aria-hidden="true">–</i>Skipped{{else}}<i aria-hidden="true">…</i>Pending{{end}}</span>{{end}}
+
+{{define "time"}}<time datetime="{{iso .}}" title="{{stamp .}}">{{ago .}}</time>{{end}}
